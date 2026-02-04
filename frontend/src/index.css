@@ -1,0 +1,13 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body {
+  background-color: #f8fafc; /* Un gris muy muy pálido, casi blanco */
+  /* Patrón de líneas cruzadas muy sutiles */
+  background-image: 
+    repeating-linear-gradient(45deg, rgba(63, 87, 112, 0.03) 0px, rgba(63, 87, 112, 0.03) 1px, transparent 1px, transparent 20px),
+    repeating-linear-gradient(-45deg, rgba(199, 178, 131, 0.05) 0px, rgba(199, 178, 131, 0.05) 1px, transparent 1px, transparent 20px);
+  background-attachment: fixed;
+  font-family: 'Inter', sans-serif;
+}

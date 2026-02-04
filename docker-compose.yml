@@ -1,0 +1,66 @@
+# ==========================================
+# PROYECTO: GESTO_TAFP
+# Archivo: docker-compose.yml
+# Descripción: Archivo de orquestación de contenedores.
+# Define cómo se construyen, conectan y ejecutan los servicios del sistema.
+# ==========================================
+version: '3.8' # Versión de la sintaxis de Docker Compose utilizada.
+
+services:
+  # ----------------------------------------------------------------
+  # SERVICIO 1: BASE DE DATOS (PostgreSQL)
+  # Este contenedor almacena toda la información del sistema.
+  # ----------------------------------------------------------------
+  postgres_db:
+    image: postgres:17      # Utiliza la imagen oficial de PostgreSQL versión 15.
+    container_name: db_gesto_tafp # Nombre fijo para identificar el contenedor fácilmente.
+    restart: always           # Si el contenedor falla o se reinicia el PC, este servicio arranca automáticamente.
+    environment:              # Variables de entorno para configurar el acceso inicial.
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: gesto_tafp_db
+    ports:
+      - "5432:5432"           # Mapeo de puertos: El 5432 de tu PC (host) lleva al 5432 del contenedor.
+    volumes:
+      - postgres_data:/var/lib/postgresql/data # Persistencia: Guarda los datos en un volumen virtual para que no se borren al apagar.
+
+  # ----------------------------------------------------------------
+  # SERVICIO 2: BACKEND (API / Servidor)
+  # El "cerebro" del sistema. Procesa la lógica y conecta con la BD.
+  # ----------------------------------------------------------------
+  backend:
+    build: ./backend          # Construye la imagen usando el Dockerfile que está en la carpeta 'backend'.
+    container_name: api_gesto_tafp
+    ports:
+      - "3000:3000"           # Expone el puerto 3000 para que el Frontend o herramientas externas puedan conectarse.
+      - "5555:5555"
+    volumes:
+      - ./backend:/app        # "Espejo": Lo que edites en tu código local se refleja instantáneamente en el contenedor (Hot-reload).
+      - /app/node_modules     # Evita que la carpeta 'node_modules' de tu PC sobrescriba la del contenedor (aislamiento de dependencias).
+    environment:
+      # Cadena de conexión: Le dice al Backend dónde encontrar la base de datos (host, usuario, pass, db).
+      DATABASE_URL: "postgresql://admin:password@postgres_db:5432/gesto_tafp_db"
+    depends_on:
+      - postgres_db           # Orden de arranque: El Backend esperará a que la Base de Datos inicie primero.
+
+  # ----------------------------------------------------------------
+  # SERVICIO 3: FRONTEND (Interfaz Web)
+  # La "cara" del sistema. Lo que el usuario ve y toca en el navegador.
+  # ----------------------------------------------------------------
+  frontend:
+    build: ./frontend         # Construye la imagen usando el Dockerfile que está en la carpeta 'frontend'.
+    container_name: web_gesto_tafp
+    ports:
+      - "5173:5173"           # Puerto estándar de Vite/React para ver la web en el navegador.
+    volumes:
+      - ./frontend:/app       # "Espejo": Permite ver cambios de diseño en tiempo real sin reiniciar.
+      - /app/node_modules     # Aislamiento de dependencias del frontend.
+    stdin_open: true          # Mantiene abierto el canal de entrada (necesario para modo interactivo).
+    tty: true                 # Simula una terminal (necesario para que React no se cierre inmediatamente).
+
+# ----------------------------------------------------------------
+# VOLÚMENES (Almacenamiento Persistente)
+# Definición de discos virtuales gestionados por Docker.
+# ----------------------------------------------------------------
+volumes:
+  postgres_data:              # Volumen nombrado para la persistencia de PostgreSQL.

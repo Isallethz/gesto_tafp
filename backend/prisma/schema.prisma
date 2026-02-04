@@ -1,0 +1,509 @@
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["multiSchema"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+  schemas  = ["dbo", "public"]
+}
+
+model abogado_externo {
+  id_abogado          BigInt    @id @default(autoincrement())
+  nombre_abogado      String?
+  apellido_abogado    String?
+  n_idoneidad_abogado String?   @unique
+  cedula_abogado      String?
+  whatsapp            Boolean?  @default(false)
+  celular_abogado_e   String?
+  correo_abogado_e    String?
+  domicilio_abogado   String?
+  reparto             reparto[]
+
+  @@schema("dbo")
+}
+
+model accion_rh {
+  id_accion_rh                BigInt                        @id(map: "idx_16618_pk__accion_r__4178eded1e8b1ea6") @default(autoincrement())
+  nombre_accion_rh            String?
+  id_parent                   BigInt?
+  nomenclatura_accion_rh      String?
+  urgencia                    Int?
+  accion_rh                   accion_rh?                    @relation("accion_rhToaccion_rh", fields: [id_parent], references: [id_accion_rh], onDelete: NoAction, onUpdate: NoAction, map: "fk__accion_rh__id_pa__5ebf139d")
+  other_accion_rh             accion_rh[]                   @relation("accion_rhToaccion_rh")
+  f_apelacion                 f_apelacion[]
+  r_prestaciones_ad_accion_rh r_prestaciones_ad_accion_rh[]
+
+  @@index([id_parent, nombre_accion_rh], map: "idx_16618_ix_nombre_parent_arh")
+  @@schema("dbo")
+}
+
+model archivo_caso {
+  id_archivo                 BigInt                       @id(map: "idx_16626_pk__archivo___9b696443b314c0d1") @default(autoincrement())
+  id_caso                    BigInt
+  subido_por_u_i             BigInt?
+  nombre_archivo             String?
+  ruta_archivo               String?
+  fecha_subida               DateTime?                    @db.Timestamptz(6)
+  id_tipo_archivo            BigInt
+  fue_borrado                Boolean?                     @default(false)
+  fecha_borrado              DateTime?                    @db.Date
+  caso                       caso                         @relation(fields: [id_caso], references: [id_caso], onDelete: NoAction, onUpdate: NoAction, map: "fk__archivo_c__id_ca__03f0984c")
+  tipo_archivo               tipo_archivo                 @relation(fields: [id_tipo_archivo], references: [id_tipo], onDelete: NoAction, onUpdate: NoAction, map: "fk__archivo_c__id_ti__05d8e0be")
+  usuario_interno            usuario_interno?             @relation(fields: [subido_por_u_i], references: [id_usuario_i], onDelete: NoAction, onUpdate: NoAction, map: "fk__archivo_c__subid__04e4bc85")
+  solicitud_eliminar_archivo solicitud_eliminar_archivo[]
+
+  @@index([id_caso], map: "idx_16626_ix_archivo_caso_id_caso")
+  @@schema("dbo")
+}
+
+model bitacora_observaciones {
+  id_bitacora      BigInt          @default(autoincrement())
+  entrada_bitacora String?
+  fecha_entrada    DateTime?       @default(now()) @db.Timestamptz(6)
+  id_usuario_i     BigInt
+  id_caso          BigInt
+  caso             caso            @relation(fields: [id_caso], references: [id_caso], onDelete: NoAction, onUpdate: NoAction, map: "fk__bitacora___id_ca__787ee5a0")
+  usuario_interno  usuario_interno @relation(fields: [id_usuario_i], references: [id_usuario_i], onDelete: NoAction, onUpdate: NoAction, map: "fk__bitacora___id_us__778ac167")
+
+  @@id([id_bitacora, id_caso, id_usuario_i], map: "idx_16637_pk_bitacora_observaciones")
+  @@index([id_caso], map: "idx_16637_ix_bitacora_id_caso")
+  @@index([id_usuario_i], map: "idx_16637_ix_bitacora_id_ui")
+  @@schema("dbo")
+}
+
+model cargo {
+  id_cargo          BigInt             @id(map: "idx_16648_pk__cargo__d3c09ec50e1b28c3") @default(autoincrement())
+  nombre_cargo      String?
+  descripcion_cargo String?
+  r_permisos_cargo  r_permisos_cargo[]
+  usuario_interno   usuario_interno[]
+
+  @@schema("dbo")
+}
+
+model carrera_publica {
+  id_carrera                  BigInt                        @id(map: "idx_16656_pk__carrera___82525f26a5f9d1a8") @default(autoincrement())
+  id_parent                   BigInt?
+  nombre_carrera              String?
+  carrera_publica             carrera_publica?              @relation("carrera_publicaTocarrera_publica", fields: [id_parent], references: [id_carrera], onDelete: NoAction, onUpdate: NoAction, map: "fk__carrera_p__id_pa__2f10007b")
+  other_carrera_publica       carrera_publica[]             @relation("carrera_publicaTocarrera_publica")
+  r_usuario_e_carrera_publica r_usuario_e_carrera_publica[]
+
+  @@schema("dbo")
+}
+
+model caso {
+  id_caso                  BigInt    @id(map: "idx_16664_pk__caso__c71fdb7bfc935676") @default(autoincrement())
+  numero_expediente        String    @unique(map: "idx_16664_uq__caso__8389e23468d55478")
+  fecha_entrada            DateTime? @db.Timestamptz(6)
+  fecha_reparto            DateTime? @db.Timestamptz(6)
+  fecha_admitido           DateTime? @db.Timestamptz(6)
+  fecha_proceso_resolucion DateTime? @db.Timestamptz(6)
+  fecha_notificacion_caso  DateTime? @db.Timestamptz(6)
+  fecha_cerrado            DateTime? @db.Timestamptz(6)
+  fecha_expiracion_final   DateTime? @db.Timestamptz(6)
+  urgencia_caso            Decimal?  @default(0) @db.Decimal
+  variable_a               Decimal?  @default(0) @db.Decimal
+  variable_f               Decimal?  @default(0) @db.Decimal
+  id_usuario_e             BigInt
+  hechos_formulario_caso   String?
+  interesado_metodos_alt   Boolean?
+  status_caso              String?
+  tipo_caso                String?
+  id_institucion           BigInt
+  posicion                 String?
+  inicio_labores           DateTime? @db.Date
+  fin_labores              DateTime? @db.Date
+  permanente               Boolean?  @default(false)
+  ultimo_salario           Decimal?  @db.Decimal
+  consecutivo_anual        Int
+  anio_expediente          Int?
+  prioridad_caso           Decimal?  @db.Decimal
+
+  // --- CAMPOS NUEVOS PARA APELACIÓN (EMISOR DEL ACTO) ---
+  funcionario_emisor String? // <--- NUEVO
+  cargo_emisor       String? // <--- NUEVO
+  entidad_emisor     String? // <--- NUEVO
+
+  // --- CAMPOS PARA FIRMA ELECTRÓNICA ---
+  firma_aceptada_terminos Boolean?  @default(false)
+  firma_imagen_path       String?
+  firma_fecha             DateTime?
+  firma_ip_origen         String?
+
+  // RELACIONES
+  archivo_caso                archivo_caso[]
+  bitacora_observaciones      bitacora_observaciones[]
+  institucion                 institucion                   @relation(fields: [id_institucion], references: [id_institucion], onDelete: NoAction, onUpdate: NoAction, map: "fk__caso__id_institu__7e37bef6")
+  usuario_externo             usuario_externo               @relation(fields: [id_usuario_e], references: [id_usuario_e], onDelete: NoAction, onUpdate: NoAction, map: "fk__caso__id_usuario__7d439abd")
+  f_apelacion                 f_apelacion[]
+  f_pa_instituciones_previas  f_pa_instituciones_previas[]
+  r_prestaciones_ad_accion_rh r_prestaciones_ad_accion_rh[]
+  reparto                     reparto[]
+  resolucion                  resolucion[]
+  detalle_prestacion_caso     detalle_prestacion_caso[]
+
+  // RELACIONES NUEVAS PARA APELACIÓN
+  prueba_aportada  prueba_aportada[] // <--- NUEVO
+  accion_impugnada accion_impugnada[] // <--- NUEVO
+
+  @@unique([anio_expediente, consecutivo_anual], map: "idx_16664_ux_caso_yearconsecutivo")
+  @@index([fecha_cerrado], map: "idx_16664_ix_caso_fecha_cerrado")
+  @@index([fecha_entrada], map: "idx_16664_ix_caso_fecha_ent")
+  @@index([id_institucion], map: "idx_16664_ix_caso_id_institucion")
+  @@index([id_usuario_e], map: "idx_16664_ix_caso_id_usuario_e")
+  @@index([numero_expediente], map: "idx_16664_ix_caso_numero_exp")
+  @@index([status_caso], map: "idx_16664_ix_caso_status_caso")
+  @@schema("dbo")
+}
+
+model corregimiento {
+  id_corregimiento     BigInt            @id(map: "idx_16680_pk__corregim__3426cd0e7b0428a6") @default(autoincrement())
+  nombre_corregimiento String?
+  id_distrito          BigInt
+  distrito             distrito          @relation(fields: [id_distrito], references: [id_distrito], onDelete: NoAction, onUpdate: NoAction, map: "fk__corregimi__id_di__0c85de4d")
+  poblado              poblado[]
+  usuario_externo      usuario_externo[]
+
+  @@schema("dbo")
+}
+
+model distrito {
+  id_distrito     BigInt            @id(map: "idx_16689_pk__distrito__65e5575da9d428d9") @default(autoincrement())
+  nombre_distrito String?
+  id_provincia    BigInt
+  corregimiento   corregimiento[]
+  provincia       provincia         @relation(fields: [id_provincia], references: [id_provincia], onDelete: NoAction, onUpdate: NoAction, map: "fk__distrito__id_pro__0b91ba14")
+  usuario_externo usuario_externo[]
+
+  @@schema("dbo")
+}
+
+model etnias {
+  id_etnia        BigInt            @id(map: "idx_16698_pk__etnias__6f8ea71319c74fe8") @default(autoincrement())
+  nombre_etnia    String?
+  usuario_externo usuario_externo[]
+
+  @@schema("dbo")
+}
+
+model f_apelacion {
+  id_f_ap            BigInt     @id(map: "idx_16706_pk__f_apelac__66628d6fce6cc64e") @default(autoincrement())
+  id_caso            BigInt?
+  id_accion_rh       BigInt?
+  denominacion_acto  String?
+  numero_acto        String?
+  fecha_emision      DateTime?  @db.Date
+  fecha_notificacion DateTime?  @db.Date
+  accion_rh          accion_rh? @relation(fields: [id_accion_rh], references: [id_accion_rh], onDelete: NoAction, onUpdate: NoAction, map: "fk__f_apelaci__id_ac__01142ba1")
+  caso               caso?      @relation(fields: [id_caso], references: [id_caso], onDelete: NoAction, onUpdate: NoAction, map: "fk__f_apelaci__id_ca__00200768")
+
+  @@schema("dbo")
+}
+
+model f_pa_instituciones_previas {
+  id_historial   BigInt    @id @default(autoincrement())
+  id_caso        BigInt
+  id_institucion BigInt?
+  nombre_entidad String?
+  cargo          String?
+  fecha_inicio   DateTime? @db.Date
+  fecha_fin      DateTime? @db.Date
+  periodo_texto  String?
+
+  caso        caso         @relation(fields: [id_caso], references: [id_caso])
+  institucion institucion? @relation(fields: [id_institucion], references: [id_institucion])
+
+  @@schema("dbo")
+}
+
+model institucion {
+  id_institucion             BigInt                       @id(map: "idx_16721_pk__instituc__680718d3e4abfb02") @default(autoincrement())
+  nombre_institucion         String?
+  siglas_institucion         String?
+  id_sector                  BigInt
+  caso                       caso[]
+  f_pa_instituciones_previas f_pa_instituciones_previas[]
+  sector_publico             sector_publico               @relation(fields: [id_sector], references: [id_sector], onDelete: NoAction, onUpdate: NoAction, map: "fk__instituci__id_se__7f2be32f")
+
+  @@index([siglas_institucion], map: "idx_16721_ix_institucion_acronimo")
+  @@index([nombre_institucion], map: "idx_16721_ix_institucion_nombre")
+  @@schema("dbo")
+}
+
+model nivel_educativo {
+  id_ne           BigInt            @id(map: "idx_16730_pk__nivel_ed__0148b3be17e85460") @default(autoincrement())
+  nombre_ne       String?
+  usuario_externo usuario_externo[]
+
+  @@schema("dbo")
+}
+
+model oficina {
+  id_oficina          BigInt            @id(map: "idx_16738_pk__oficina__7af0890d967f3b49") @default(autoincrement())
+  id_provincia        BigInt
+  nombre_oficina      String?
+  descripcion_oficina String?
+  provincia           provincia         @relation(fields: [id_provincia], references: [id_provincia], onDelete: NoAction, onUpdate: NoAction, map: "fk__oficina__id_prov__74ae54bc")
+  usuario_interno     usuario_interno[]
+
+  @@schema("dbo")
+}
+
+model permisos_u_i {
+  id_permiso         BigInt             @id(map: "idx_16747_pk__permisos__228f224fbc1b7a03") @default(autoincrement())
+  nombre_pagina      String
+  titulo_pagina      String
+  url_pagina         String
+  parent_id          BigInt?
+  icono              String?
+  permisos_u_i       permisos_u_i?      @relation("permisos_u_iTopermisos_u_i", fields: [parent_id], references: [id_permiso], onDelete: NoAction, onUpdate: NoAction, map: "fk__permisos___paren__33d4b598")
+  other_permisos_u_i permisos_u_i[]     @relation("permisos_u_iTopermisos_u_i")
+  r_permisos_cargo   r_permisos_cargo[]
+
+  @@index([url_pagina], map: "idx_16747_ix_url_paginas")
+  @@schema("dbo")
+}
+
+model poblado {
+  id_poblado       BigInt            @id(map: "idx_16758_pk__poblado__aa27ab5dd5f22cba") @default(autoincrement())
+  nombre_poblado   String?
+  id_corregimiento BigInt
+  corregimiento    corregimiento     @relation(fields: [id_corregimiento], references: [id_corregimiento], onDelete: NoAction, onUpdate: NoAction, map: "fk__poblado__id_corr__0d7a0286")
+  usuario_externo  usuario_externo[]
+
+  @@schema("dbo")
+}
+
+model provincia {
+  id_provincia     BigInt            @id(map: "idx_16767_pk__provinci__66c18bfd14626386") @default(autoincrement())
+  nombre_provincia String?
+  distrito         distrito[]
+  oficina          oficina[]
+  usuario_externo  usuario_externo[]
+
+  @@index([nombre_provincia], map: "idx_16767_ix_nombre_provincias")
+  @@schema("dbo")
+}
+
+model r_permisos_cargo {
+  id_permiso   BigInt
+  id_cargo     BigInt
+  cargo        cargo        @relation(fields: [id_cargo], references: [id_cargo], onDelete: NoAction, onUpdate: NoAction, map: "fk__r_permiso__id_ca__114a936a")
+  permisos_u_i permisos_u_i @relation(fields: [id_permiso], references: [id_permiso], onDelete: NoAction, onUpdate: NoAction, map: "fk__r_permiso__id_pe__10566f31")
+
+  @@id([id_permiso, id_cargo], map: "idx_16774_pk_r_permisos_ui")
+  @@schema("dbo")
+}
+
+model r_prestaciones_ad_accion_rh {
+  id_accion_rh      BigInt
+  id_caso           BigInt
+  monto             Decimal?  @db.Decimal
+  tiempo_aproximado String?
+  accion_rh         accion_rh @relation(fields: [id_accion_rh], references: [id_accion_rh], onDelete: NoAction, onUpdate: NoAction, map: "fk__r_prestac__id_ac__0e6e26bf")
+  caso              caso      @relation(fields: [id_caso], references: [id_caso], onDelete: NoAction, onUpdate: NoAction, map: "fk__r_prestac__id_ca__0f624af8")
+
+  @@id([id_accion_rh, id_caso], map: "idx_16779_pk__r_presta__ed09105aed7d5524")
+  @@schema("dbo")
+}
+
+model r_res_usuario_i {
+  id_res          BigInt
+  id_usuario_i    BigInt
+  resolucion      resolucion      @relation(fields: [id_res], references: [id_res], onDelete: NoAction, onUpdate: NoAction, map: "fk__r_res_usu__id_re__123eb7a3")
+  usuario_interno usuario_interno @relation(fields: [id_usuario_i], references: [id_usuario_i], onDelete: NoAction, onUpdate: NoAction, map: "fk__r_res_usu__id_us__1332dbdc")
+
+  @@id([id_res, id_usuario_i], map: "idx_16786_pk_r_res_usuario_i")
+  @@schema("dbo")
+}
+
+model r_usuario_e_carrera_publica {
+  id_carrera      BigInt
+  id_usuario_e    BigInt
+  anios_carrera   Int?
+  carrera_publica carrera_publica @relation(fields: [id_carrera], references: [id_carrera], onDelete: NoAction, onUpdate: NoAction, map: "fk__r_usuario__id_ca__14270015")
+  usuario_externo usuario_externo @relation(fields: [id_usuario_e], references: [id_usuario_e], onDelete: NoAction, onUpdate: NoAction, map: "fk__r_usuario__id_us__151b244e")
+
+  @@id([id_carrera, id_usuario_e], map: "idx_16791_pk__r_usuari__0863003cf151bced")
+  @@schema("dbo")
+}
+
+model reparto {
+  id_reparto      BigInt           @id(map: "idx_16797_pk__reparto__1efbefbcfb67904a") @default(autoincrement())
+  id_caso         BigInt?
+  id_usuario_i    BigInt?
+  id_tipo_reparto BigInt?
+  id_abogado_ext  BigInt?
+  abogado_externo abogado_externo? @relation(fields: [id_abogado_ext], references: [id_abogado], onDelete: NoAction, onUpdate: NoAction, map: "fk__reparto__id_abog__7c4f7684")
+  caso            caso?            @relation(fields: [id_caso], references: [id_caso], onDelete: NoAction, onUpdate: NoAction, map: "fk__reparto__id_caso__797309d9")
+  tipo_reparto    tipo_reparto?    @relation(fields: [id_tipo_reparto], references: [id_tipo_r], onDelete: NoAction, onUpdate: NoAction, map: "fk__reparto__id_tipo__7b5b524b")
+  usuario_interno usuario_interno? @relation(fields: [id_usuario_i], references: [id_usuario_i], onDelete: NoAction, onUpdate: NoAction, map: "fk__reparto__id_usua__7a672e12")
+
+  @@index([id_caso], map: "idx_16797_ix_reparto_id_caso")
+  @@index([id_tipo_reparto, id_caso], map: "idx_16797_ix_reparto_tipo_caso")
+  @@index([id_tipo_reparto, id_usuario_i, id_reparto], map: "idx_16797_ix_reparto_tipo_usuario")
+  @@schema("dbo")
+}
+
+model resolucion {
+  id_res          BigInt            @id(map: "idx_16803_pk__resoluci__6abe6f78286e139f") @default(autoincrement())
+  id_tipo_res     BigInt?
+  numero_res      String?
+  fecha_res       DateTime?         @db.Date
+  id_caso         BigInt?
+  r_res_usuario_i r_res_usuario_i[]
+  caso            caso?             @relation(fields: [id_caso], references: [id_caso], onDelete: NoAction, onUpdate: NoAction, map: "fk__resolucio__id_ca__0a9d95db")
+  tipo_resolucion tipo_resolucion?  @relation(fields: [id_tipo_res], references: [id_tipo_res], onDelete: NoAction, onUpdate: NoAction, map: "fk__resolucio__id_ti__09a971a2")
+
+  @@index([fecha_res], map: "idx_16803_ix_fecha_res")
+  @@schema("dbo")
+}
+
+model sector_publico {
+  id_sector     BigInt        @id(map: "idx_16811_pk__sector_p__3483c369fd806fae") @default(autoincrement())
+  nombre_sector String?
+  institucion   institucion[]
+
+  @@schema("dbo")
+}
+
+model solicitud_eliminar_archivo {
+  id_solicitud                                                                  BigInt           @id(map: "idx_16819_pk__solicitu__5c0c31f3f898bff0") @default(autoincrement())
+  id_archivo                                                                    BigInt?
+  id_ui_solicitante                                                             BigInt?
+  id_ui_aprovador                                                               BigInt?
+  archivo_caso                                                                  archivo_caso?    @relation(fields: [id_archivo], references: [id_archivo], onDelete: NoAction, onUpdate: NoAction, map: "fk__solicitud__id_ar__08b54d69")
+  usuario_interno_solicitud_eliminar_archivo_id_ui_aprovadorTousuario_interno   usuario_interno? @relation("solicitud_eliminar_archivo_id_ui_aprovadorTousuario_interno", fields: [id_ui_aprovador], references: [id_usuario_i], onDelete: NoAction, onUpdate: NoAction, map: "fk__solicitud__id_ui__06cd04f7")
+  usuario_interno_solicitud_eliminar_archivo_id_ui_solicitanteTousuario_interno usuario_interno? @relation("solicitud_eliminar_archivo_id_ui_solicitanteTousuario_interno", fields: [id_ui_solicitante], references: [id_usuario_i], onDelete: NoAction, onUpdate: NoAction, map: "fk__solicitud__id_ui__07c12930")
+
+  @@index([id_archivo], map: "idx_16819_ix_solicitud_elim_id_archivo")
+  @@schema("dbo")
+}
+
+model tipo_archivo {
+  id_tipo      BigInt         @id(map: "idx_16825_pk__tipo_arc__cf901089e4fc78bc") @default(autoincrement())
+  nombre_tipo  String?
+  archivo_caso archivo_caso[]
+
+  @@index([nombre_tipo], map: "idx_16825_ix_nombre_tipo_archivo")
+  @@schema("dbo")
+}
+
+model tipo_reparto {
+  id_tipo_r           BigInt    @id(map: "idx_16833_pk__tipo_rep__42153fdc6ecba256") @default(autoincrement())
+  nombre_tipo_reparto String?
+  reparto             reparto[]
+
+  @@schema("dbo")
+}
+
+model tipo_resolucion {
+  id_tipo_res           BigInt       @id(map: "idx_16841_pk__tipo_res__6069c3bba65c8be1") @default(autoincrement())
+  nombre_tipo_res       String?
+  nomenclatura_tipo_res String?
+  resolucion            resolucion[]
+
+  @@index([nombre_tipo_res], map: "idx_16841_ix_caso_nombre_res")
+  @@schema("dbo")
+}
+
+model usuario_externo {
+  id_usuario_e                BigInt                        @id(map: "idx_16849_pk__usuario___a315f1a93a707ac1") @default(autoincrement())
+  nombre_usuario_e            String
+  apellido_usuario_e          String
+  sexo                        String?
+  estado_civil                String?
+  cedula_usuario_e            String                        @unique(map: "idx_16849_uq__usuario___5bd5af2325c8c104")
+  id_ne                       BigInt?
+  id_etnia                    BigInt?
+  edad                        Int?
+  jubilado_pen                Boolean?
+  id_poblado                  BigInt?
+  id_corregimiento            BigInt?
+  id_distrito                 BigInt?
+  id_provincia                BigInt
+  discapacidad_ue             String?
+  celular_usuario_e           String?
+  whatsapp                    Boolean?                      @default(false)
+  correo_usuario_e            String?
+  caso                        caso[]
+  r_usuario_e_carrera_publica r_usuario_e_carrera_publica[]
+  corregimiento               corregimiento?                @relation(fields: [id_corregimiento], references: [id_corregimiento], onDelete: NoAction, onUpdate: NoAction, map: "fk__usuario_e__id_co__70ddc3d8")
+  distrito                    distrito?                     @relation(fields: [id_distrito], references: [id_distrito], onDelete: NoAction, onUpdate: NoAction, map: "fk__usuario_e__id_di__71d1e811")
+  etnias                      etnias?                       @relation(fields: [id_etnia], references: [id_etnia], onDelete: NoAction, onUpdate: NoAction, map: "fk__usuario_e__id_et__6fe99f9f")
+  nivel_educativo             nivel_educativo?              @relation(fields: [id_ne], references: [id_ne], onDelete: NoAction, onUpdate: NoAction, map: "fk__usuario_e__id_ne__6ef57b66")
+  poblado                     poblado?                      @relation(fields: [id_poblado], references: [id_poblado], onDelete: NoAction, onUpdate: NoAction, map: "fk__usuario_e__id_po__73ba3083")
+  provincia                   provincia?                    @relation(fields: [id_provincia], references: [id_provincia], onDelete: NoAction, onUpdate: NoAction, map: "fk__usuario_e__id_pr__72c60c4a")
+
+  @@index([apellido_usuario_e], map: "idx_16849_ix_apellido_ue")
+  @@index([cedula_usuario_e], map: "idx_16849_ix_cedula_ue")
+  @@index([nombre_usuario_e], map: "idx_16849_ix_nombre_ue")
+  @@schema("dbo")
+}
+
+model usuario_interno {
+  id_usuario_i                                                                             BigInt                       @id(map: "idx_16862_pk__usuario___a315f1b5ac3f4463") @default(autoincrement())
+  nombre_usuario_i                                                                         String
+  apellido_usuario_i                                                                       String
+  id_cargo                                                                                 BigInt
+  id_oficina                                                                               BigInt
+  correo_usuario_i                                                                         String                       @unique(map: "idx_16862_uq__usuario___dabbbcadeef4081d")
+  status_usuario_i                                                                         Boolean?
+  password_usuario                                                                         String
+  archivo_caso                                                                             archivo_caso[]
+  bitacora_observaciones                                                                   bitacora_observaciones[]
+  r_res_usuario_i                                                                          r_res_usuario_i[]
+  reparto                                                                                  reparto[]
+  solicitud_eliminar_archivo_solicitud_eliminar_archivo_id_ui_aprovadorTousuario_interno   solicitud_eliminar_archivo[] @relation("solicitud_eliminar_archivo_id_ui_aprovadorTousuario_interno")
+  solicitud_eliminar_archivo_solicitud_eliminar_archivo_id_ui_solicitanteTousuario_interno solicitud_eliminar_archivo[] @relation("solicitud_eliminar_archivo_id_ui_solicitanteTousuario_interno")
+  cargo                                                                                    cargo                        @relation(fields: [id_cargo], references: [id_cargo], onDelete: NoAction, onUpdate: NoAction, map: "fk__usuario_i__id_ca__75a278f5")
+  oficina                                                                                  oficina                      @relation(fields: [id_oficina], references: [id_oficina], onDelete: NoAction, onUpdate: NoAction, map: "fk__usuario_i__id_of__76969d2e")
+
+  @@index([status_usuario_i, id_cargo], map: "idx_16862_ix_ui_status_cargo")
+  @@schema("dbo")
+}
+
+model tipo_prestacion {
+  id_tipo_prestacion   BigInt                    @id @default(autoincrement())
+  nombre_prestacion    String
+  detalle_prestaciones detalle_prestacion_caso[]
+
+  @@schema("dbo")
+}
+
+model detalle_prestacion_caso {
+  id_detalle         BigInt          @id @default(autoincrement())
+  id_caso            BigInt
+  id_tipo_prestacion BigInt
+  monto_reclamado    Decimal         @db.Decimal(10, 2)
+  observacion        String?
+  caso               caso            @relation(fields: [id_caso], references: [id_caso])
+  tipo_prestacion    tipo_prestacion @relation(fields: [id_tipo_prestacion], references: [id_tipo_prestacion])
+
+  @@schema("dbo")
+}
+
+// ----------------------------------------
+// NUEVOS MODELOS PARA RECURSO DE APELACIÓN
+// ----------------------------------------
+
+model prueba_aportada {
+  id_prueba     BigInt @id @default(autoincrement())
+  id_caso       BigInt
+  nombre_prueba String
+  caso          caso   @relation(fields: [id_caso], references: [id_caso])
+
+  @@schema("dbo")
+}
+
+model accion_impugnada {
+  id_accion     BigInt @id @default(autoincrement())
+  id_caso       BigInt
+  nombre_accion String
+  caso          caso   @relation(fields: [id_caso], references: [id_caso])
+
+  @@schema("dbo")
+}
